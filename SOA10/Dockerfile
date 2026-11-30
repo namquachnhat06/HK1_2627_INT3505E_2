@@ -12,6 +12,7 @@ ENV PATH="/opt/venv/bin:$PATH"
 COPY --from=build /opt/venv /opt/venv
 WORKDIR /app
 COPY . .
+RUN mkdir -p /data && chown 65532:65532 /data
 USER 65532:65532
 EXPOSE 8000
 CMD ["gunicorn", "-b", "0.0.0.0:8000", "app:app"]

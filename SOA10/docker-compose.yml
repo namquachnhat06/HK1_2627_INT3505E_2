@@ -1,0 +1,30 @@
+services:
+  app:
+    build: .
+    ports:
+      - "${APP_PORT:-8000}:8000"
+    environment:
+      JWT_SECRET: ${JWT_SECRET:-dev-secret-change-in-production-32bytes}
+      DATABASE_URL: ${DATABASE_URL:-sqlite:////data/soa10.db}
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379}
+      FORCE_HTTPS: ${FORCE_HTTPS:-false}
+    volumes:
+      - soa10_data:/data
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+
+volumes:
+  soa10_data:
