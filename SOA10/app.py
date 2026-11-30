@@ -1,5 +1,6 @@
 import os
 import sqlite3
+import time
 from contextlib import closing
 from functools import wraps
 from pathlib import Path
@@ -9,6 +10,7 @@ from flask import Flask, g, jsonify, request
 from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
 from flask_talisman import Talisman
+from prometheus_flask_exporter import PrometheusMetrics
 
 app = Flask(__name__)
 
@@ -29,6 +31,9 @@ Talisman(
     strict_transport_security=True,
     content_security_policy={"default-src": "'none'"},
 )
+
+# (5) Prometheus RED metrics (/metrics)
+metrics = PrometheusMetrics(app)
 
 
 def _resolve_sqlite_path(db_url: str) -> str:
@@ -155,6 +160,22 @@ def create_item():
         item_id = cursor.lastrowid
 
     return jsonify(id=item_id, name=name), 201
+
+
+@app.post("/orders")
+def create_order():
+    """Sample endpoint for RED metrics and optional latency simulation."""
+    raw_delay = request.args.get("delay")
+    if raw_delay is not None:
+        try:
+            delay = float(raw_delay)
+        except ValueError:
+            return jsonify(err="invalid delay"), 400
+        if not 0 <= delay <= 10:
+            return jsonify(err="delay out of range"), 400
+        if delay > 0:
+            time.sleep(delay)
+    return jsonify(id=42), 201
 
 
 init_db()
