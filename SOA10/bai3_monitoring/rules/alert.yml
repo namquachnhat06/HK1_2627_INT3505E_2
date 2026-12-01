@@ -1,0 +1,23 @@
+groups:
+  - name: flask-api-alerts
+    rules:
+      - alert: ApiP95High
+        expr: |
+          histogram_quantile(0.95, sum by (le) (rate(flask_http_request_duration_seconds_bucket[2m]))) > 1
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Flask API p95 latency > 1s"
+          description: "95th percentile request latency has exceeded 1 second."
+
+      - alert: HighErrorRate
+        expr: |
+          100 * (sum(rate(flask_http_request_total{status=~"5.."}[2m])) or vector(0))
+          / clamp_min(sum(rate(flask_http_request_total[2m])), 1e-9) > 5
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Flask API 5xx error rate > 5%"
+          description: "More than 5% of HTTP requests returned 5xx responses."
