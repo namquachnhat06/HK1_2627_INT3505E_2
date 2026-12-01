@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - 'SOA10/**'
+      - '.github/workflows/soa10-ci.yml'
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -13,16 +15,26 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: SOA10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: pip install -r requirements.txt
-      - run: pytest -q
+      - name: Test Bai 1 (CI/CD)
+        working-directory: SOA10/bai1_cicd
+        run: |
+          pip install -r requirements.txt
+          pytest -q
+      - name: Test Bai 2 (Security)
+        working-directory: SOA10/bai2_security
+        run: |
+          pip install -r requirements.txt
+          pytest -q
+      - name: Test Bai 3 (Monitoring)
+        working-directory: SOA10/bai3_monitoring
+        run: |
+          pip install -r requirements.txt
+          pytest -q
 
   publish:
     needs: test
@@ -34,20 +46,9 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - run: |
+      - name: Build and push Docker image tagged by git SHA
+        run: |
           REPO=$(echo "${{ github.repository }}" | tr '[:upper:]' '[:lower:]')
           IMG="ghcr.io/${REPO}:${{ github.sha }}"
-          docker build -t "$IMG" SOA10
+          docker build -t "$IMG" SOA10/bai1_cicd
           docker push "$IMG"
-
-  deploy:
-    needs: publish
-    runs-on: ubuntu-latest
-    environment: production
-    steps:
-      - uses: appleboy/ssh-action@v1
-        with:
-          host: ${{ secrets.PROD_HOST }}
-          username: ${{ secrets.PROD_USER }}
-          key: ${{ secrets.SSH_KEY }}
-          script: /opt/api/deploy.sh ${{ github.sha }}
