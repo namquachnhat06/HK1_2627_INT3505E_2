@@ -1,0 +1,215 @@
+========================================================================
+1. Missing JWT -> 401 Unauthorized + Security Headers
+========================================================================
+HTTP/1.1 401 UNAUTHORIZED
+Server: Werkzeug/3.1.9 Python/3.14.6
+Date: Tue, 01 Dec 2026 16:21:44 GMT
+Content-Type: application/json
+Content-Length: 51
+X-RateLimit-Limit: 60
+X-RateLimit-Remaining: 59
+X-RateLimit-Reset: 1796142165
+Retry-After: 60
+Permissions-Policy: browsing-topics=()
+X-Frame-Options: DENY
+X-Content-Type-Options: nosniff
+Content-Security-Policy: default-src 'none'
+Referrer-Policy: strict-origin-when-cross-origin
+Connection: close
+
+{"error":"unauthorized","message":"missing token"}
+
+========================================================================
+2. Invalid JWT -> 401 Unauthorized
+========================================================================
+HTTP/1.1 401 UNAUTHORIZED
+Server: Werkzeug/3.1.9 Python/3.14.6
+Date: Tue, 01 Dec 2026 16:21:44 GMT
+Content-Type: application/json
+Content-Length: 51
+X-RateLimit-Limit: 60
+X-RateLimit-Remaining: 58
+X-RateLimit-Reset: 1796142165
+Retry-After: 60
+Permissions-Policy: browsing-topics=()
+X-Frame-Options: DENY
+X-Content-Type-Options: nosniff
+Content-Security-Policy: default-src 'none'
+Referrer-Policy: strict-origin-when-cross-origin
+Connection: close
+
+{"error":"unauthorized","message":"invalid token"}
+
+========================================================================
+3. Valid Login (POST /api/v1/auth/login) -> 200 OK + Cache-Control: no-store
+========================================================================
+HTTP/1.1 200 OK
+Server: Werkzeug/3.1.9 Python/3.14.6
+Date: Tue, 01 Dec 2026 16:21:45 GMT
+Content-Type: application/json
+Content-Length: 587
+X-RateLimit-Limit: 5
+X-RateLimit-Remaining: 4
+X-RateLimit-Reset: 1796142166
+Retry-After: 60
+Cache-Control: no-store
+Permissions-Policy: browsing-topics=()
+X-Frame-Options: DENY
+X-Content-Type-Options: nosniff
+Content-Security-Policy: default-src 'none'
+Referrer-Policy: strict-origin-when-cross-origin
+Connection: close
+
+{"access_token":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxIiwic2NvcGVzIjpbInBvc3RzOnJlYWQiLCJwb3N0czp3cml0ZSJdLCJ0eXBlIjoiYWNjZXNzIiwianRpIjoiNTI5MzgyZDEtMzcyMS00MWE5LTk3ODUtMDkxYzZlZWMwZDBiIiwiaWF0IjoxNzk2MTQyMTA1LCJleHAiOjE3OTYxNDMwMDV9.mnSSuchK_p-jD6LKQq44rJeTRIFGzVcZD6u2Mpv2KzM","refresh_token":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxIiwic2NvcGVzIjpbInBvc3RzOnJlYWQiLCJwb3N0czp3cml0ZSJdLCJ0eXBlIjoicmVmcmVzaCIsImp0aSI6ImJjZTc3ODI0LTI0YTAtNDdkZS04OWZkLTMzOWQ1NWM1NTc5OCIsImlhdCI6MTc5NjE0MjEwNSwiZXhwIjoxNzk2NzQ2OTA1fQ.2sj9HStOmLA5XDN7ninAI7WzGRphHgpUOqFkGYkUzVg"}
+
+========================================================================
+4. Authenticated /api/v1/me (X-Forwarded-Proto: https) -> 200 OK + HSTS + no-store
+========================================================================
+HTTP/1.1 200 OK
+Server: Werkzeug/3.1.9 Python/3.14.6
+Date: Tue, 01 Dec 2026 16:21:45 GMT
+Content-Type: application/json
+Content-Length: 75
+X-RateLimit-Limit: 60
+X-RateLimit-Remaining: 59
+X-RateLimit-Reset: 1796142166
+Retry-After: 60
+Cache-Control: no-store
+Permissions-Policy: browsing-topics=()
+X-Frame-Options: DENY
+X-Content-Type-Options: nosniff
+Content-Security-Policy: default-src 'none'
+Strict-Transport-Security: max-age=31556926; includeSubDomains
+Referrer-Policy: strict-origin-when-cross-origin
+Connection: close
+
+{"email":"alice@example.com","id":1,"scopes":["posts:read","posts:write"]}
+
+========================================================================
+5. BOLA Protection (Alice GET /api/v1/posts/2) -> 403 Forbidden
+========================================================================
+HTTP/1.1 403 FORBIDDEN
+Server: Werkzeug/3.1.9 Python/3.14.6
+Date: Tue, 01 Dec 2026 16:21:45 GMT
+Content-Type: application/json
+Content-Length: 64
+X-RateLimit-Limit: 60
+X-RateLimit-Remaining: 59
+X-RateLimit-Reset: 1796142166
+Retry-After: 60
+Permissions-Policy: browsing-topics=()
+X-Frame-Options: DENY
+X-Content-Type-Options: nosniff
+Content-Security-Policy: default-src 'none'
+Referrer-Policy: strict-origin-when-cross-origin
+Connection: close
+
+{"error":"forbidden","message":"Access denied to private post"}
+
+========================================================================
+6. Input Validation / Mass Assignment Rejected (POST /api/v1/posts) -> 400 Bad Request
+========================================================================
+HTTP/1.1 400 BAD REQUEST
+Server: Werkzeug/3.1.9 Python/3.14.6
+Date: Tue, 01 Dec 2026 16:21:45 GMT
+Content-Type: application/json
+Content-Length: 70
+X-RateLimit-Limit: 10
+X-RateLimit-Remaining: 9
+X-RateLimit-Reset: 1796142166
+Retry-After: 60
+Permissions-Policy: browsing-topics=()
+X-Frame-Options: DENY
+X-Content-Type-Options: nosniff
+Content-Security-Policy: default-src 'none'
+Referrer-Policy: strict-origin-when-cross-origin
+Connection: close
+
+{"error":"validation_error","message":"unexpected fields: author_id"}
+
+========================================================================
+7. Valid CRUD Create Post (POST /api/v1/posts) -> 201 Created
+========================================================================
+HTTP/1.1 201 CREATED
+Server: Werkzeug/3.1.9 Python/3.14.6
+Date: Tue, 01 Dec 2026 16:21:45 GMT
+Content-Type: application/json
+Content-Length: 127
+X-RateLimit-Limit: 10
+X-RateLimit-Remaining: 8
+X-RateLimit-Reset: 1796142166
+Retry-After: 60
+Permissions-Policy: browsing-topics=()
+X-Frame-Options: DENY
+X-Content-Type-Options: nosniff
+Content-Security-Policy: default-src 'none'
+Referrer-Policy: strict-origin-when-cross-origin
+Connection: close
+
+{"author_id":1,"content":"Hello secure SOA10 world","created_at":"2026-12-01T16:21:45.361931+00:00","id":3,"is_private":false}
+
+========================================================================
+8. Rate Limiting (POST /items, 10/minute -> 11th returns 429 Too Many Requests)
+========================================================================
+--- Request #1 ---
+HTTP/1.1 201 CREATED
+Server: Werkzeug/3.1.9 Python/3.14.6
+Date: Tue, 01 Dec 2026 16:21:45 GMT
+Content-Type: application/json
+Content-Length: 23
+X-RateLimit-Limit: 10
+X-RateLimit-Remaining: 9
+X-RateLimit-Reset: 1796142166
+Retry-After: 60
+Permissions-Policy: browsing-topics=()
+X-Frame-Options: DENY
+X-Content-Type-Options: nosniff
+Content-Security-Policy: default-src 'none'
+Referrer-Policy: strict-origin-when-cross-origin
+Connection: close
+
+{"id":1,"name":"book"}
+--- Request #2 : HTTP/1.1 201 CREATED | X-RateLimit-Remaining: 8 ---
+--- Request #3 : HTTP/1.1 201 CREATED | X-RateLimit-Remaining: 7 ---
+--- Request #4 : HTTP/1.1 201 CREATED | X-RateLimit-Remaining: 6 ---
+--- Request #5 : HTTP/1.1 201 CREATED | X-RateLimit-Remaining: 5 ---
+--- Request #6 : HTTP/1.1 201 CREATED | X-RateLimit-Remaining: 4 ---
+--- Request #7 : HTTP/1.1 201 CREATED | X-RateLimit-Remaining: 3 ---
+--- Request #8 : HTTP/1.1 201 CREATED | X-RateLimit-Remaining: 2 ---
+--- Request #9 : HTTP/1.1 201 CREATED | X-RateLimit-Remaining: 1 ---
+--- Request #10 ---
+HTTP/1.1 201 CREATED
+Server: Werkzeug/3.1.9 Python/3.14.6
+Date: Tue, 01 Dec 2026 16:21:45 GMT
+Content-Type: application/json
+Content-Length: 24
+X-RateLimit-Limit: 10
+X-RateLimit-Remaining: 0
+X-RateLimit-Reset: 1796142166
+Retry-After: 60
+Permissions-Policy: browsing-topics=()
+X-Frame-Options: DENY
+X-Content-Type-Options: nosniff
+Content-Security-Policy: default-src 'none'
+Referrer-Policy: strict-origin-when-cross-origin
+Connection: close
+
+{"id":10,"name":"book"}
+--- Request #11 ---
+HTTP/1.1 429 TOO MANY REQUESTS
+Server: Werkzeug/3.1.9 Python/3.14.6
+Date: Tue, 01 Dec 2026 16:21:45 GMT
+Content-Type: application/json
+Content-Length: 62
+X-RateLimit-Limit: 10
+X-RateLimit-Remaining: 0
+X-RateLimit-Reset: 1796142166
+Retry-After: 60
+Permissions-Policy: browsing-topics=()
+X-Frame-Options: DENY
+X-Content-Type-Options: nosniff
+Content-Security-Policy: default-src 'none'
+Referrer-Policy: strict-origin-when-cross-origin
+Connection: close
+
+{"error":"rate_limit_exceeded","message":"too many requests"}
